@@ -1,6 +1,6 @@
 ---
 name: split-commits
-description: Break the current uncommitted or single-commit work into a stack of incremental, reviewable commits, each building on the last. Use when a change is one big blob and needs to be reviewable commit by commit. Triggers on "split this into commits", "incremental commits", "break this down into commits".
+description: Break the current uncommitted or single-commit work into a stack of incremental, reviewable commits, each building on the last. Use when a change is one big blob and needs to be reviewable commit by commit. Triggers on "split this into commits", "incremental commits", "break this down into commits". Also invoked by the commit skill whenever the work to commit holds more than one idea.
 ---
 
 # Split Commits
@@ -11,7 +11,7 @@ Break this work into incremental commits stacked on top of each other. Nothing t
 
 1. Read the full change (`git diff` against the base, or `git show` if it's already one commit).
 2. Propose the sequence: one line per commit with its subject and the files or hunks it takes. Order so each commit compiles and makes sense on its own: plumbing and models before callers, refactors before the feature that needs them, tests with the code they cover.
-3. Show the plan and wait for an OK before rewriting anything.
+3. Show the plan. When the work is already committed, wait for an OK before rewriting anything. When it is uncommitted and the user asked to commit, that request is the OK: go ahead.
 
 ## Sizing
 

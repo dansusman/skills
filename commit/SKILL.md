@@ -16,7 +16,13 @@ git branch --show-current
 
 ## One commit or several
 
-Before writing a message, decide whether the change is one idea. If it holds more than one reviewable piece (say a refactor plus the feature that needs it, a move plus a behavior change, or two unrelated fixes), follow the `split-commits` skill instead and use this skill for each commit's message. A small, single-idea change stays one commit.
+Before staging, decide whether the change is one idea. It is more than one when any of these hold:
+- The subject would need "and", or the body describes more than one change.
+- It mixes a fix with a feature, or a refactor, rename, or move with a behavior change.
+- Some hunks could be reverted on their own without breaking the rest.
+- It touches unrelated features or files.
+
+If any hold, invoke `Skill(split-commits)` and follow it. Don't split by hand. Use this skill only for each commit's message. A small, single-idea change stays one commit.
 
 Only pull GitHub context (`gh issue list`, `gh pr list`) when the diff or branch name plausibly relates to an issue/PR (e.g. branch named after an issue number). Skip otherwise.
 
