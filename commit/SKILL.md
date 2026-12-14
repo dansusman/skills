@@ -1,6 +1,6 @@
 ---
 name: commit
-description: "Write a conventional commit message in Dan's house style and commit staged changes. Triggers on 'commit this', 'commit for me', 'write a commit message', or any request to commit code."
+description: "Write a conventional commit message in Dan's house style and commit staged changes, splitting multi-idea work into incremental commits via split-commits. Triggers on 'commit this', 'commit for me', 'write a commit message', or any request to commit code."
 ---
 
 # Conventional Commit
@@ -13,6 +13,10 @@ Write the commit message directly using the rules below. No external scripts or 
 git diff --cached            # if empty, ask before staging anything
 git branch --show-current
 ```
+
+## One commit or several
+
+Before writing a message, decide whether the change is one idea. If it holds more than one reviewable piece (say a refactor plus the feature that needs it, a move plus a behavior change, or two unrelated fixes), follow the `split-commits` skill instead and use this skill for each commit's message. A small, single-idea change stays one commit.
 
 Only pull GitHub context (`gh issue list`, `gh pr list`) when the diff or branch name plausibly relates to an issue/PR (e.g. branch named after an issue number). Skip otherwise.
 
