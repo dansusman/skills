@@ -90,7 +90,7 @@ The table is an HTML page opened in terminal-browser in a Rex split beside this 
    terminal-browser open ~/.claude/pr-tables/<owner>-<repo>/<num>.html --split right
    ```
 
-   To reopen a table, run the same command. The user can also press **⇧⌘T** in Rex to pick one.
+   To reopen a table, run the same command. The user can also press **⇧⌘T** in Rex to pick one or generate a new one.
 3. **Reply in chat** with the page's path and one line of counts (rows, Now vs Later, resolved).
 
 When you address a row later in the session, update that row's **Status** cell in the file to `<span class="pill done-pill">done abc1234</span>` and add `class="done"` to its `<tr>`. A row the user decides to skip becomes `skipped`.
