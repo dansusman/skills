@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PR #{{NUM}} comment triage</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --row:#f6f8fa; --link:#0969da; --now:#cf222e; --later:#6e7781; --done:#1a7f37; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --fg:#e6edf3; --muted:#8d96a0; --line:#30363d; --row:#161b22; --link:#4493f8; --now:#ff7b72; --later:#8d96a0; --done:#3fb950; } }
+  body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--fg); margin: 24px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .meta { color: var(--muted); margin-bottom: 18px; }
+  a { color: var(--link); text-decoration: none; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr.done td { opacity: .55; }
+  tr:hover td { background: var(--row); }
+  code { font: 12px ui-monospace, SFMono-Regular, monospace; overflow-wrap: anywhere; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+  .now { color: var(--now); } .later { color: var(--later); } .done-pill { color: var(--done); }
+  .draft { color: var(--muted); }
+  .notes, .resolved { color: var(--muted); }
+  h2 { font-size: 14px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<h1><a href="{{PR_URL}}">PR #{{NUM}}</a> · {{TITLE}}</h1>
+<div class="meta">Generated {{TIMESTAMP}} · {{OPEN_COUNT}} open threads · {{RESOLVED_COUNT}} resolved · {{DROPPED_NOTE}}</div>
+<table>
+  <thead><tr><th>#</th><th>Status</th><th>File</th><th>Commenter</th><th>Comment</th><th>Now?</th><th>Why</th><th>Ease</th><th>Draft response</th></tr></thead>
+  <tbody>
+{{ROWS}}
+  </tbody>
+</table>
+{{NOTES}}
+<h2>Already resolved</h2>
+<ul class="resolved">
+{{RESOLVED}}
+</ul>
+</body>
+</html>

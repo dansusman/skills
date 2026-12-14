@@ -65,19 +65,35 @@ For each comment, fill the columns:
 
 - **File** — `file:line` of the thread's root comment (basename is fine when unambiguous).
 - **Commenter** — GitHub login(s) of whoever made the ask, as written (never guess real names). For a thread with replies, list the root commenter first.
-- **Comment** — short paraphrase of the ask. Keep it to one line; file and commenter live in their own columns.
+- **Comment** — the reviewer's comment **verbatim** and in full, never paraphrased, summarized, or cut. When the ask lives in a reply (e.g. the author's note started the thread), quote the reply. When several reviewers each ask something in one thread, quote each, prefixed with their login.
 - **Address now or not** — `Now` or `Later` (use `Later` for follow-up tickets, nits the author can defer, or out-of-scope ideas).
 - **Justification** — one clause on *why* that call: blocks correctness/ship → Now; cosmetic, speculative, or separate concern → Later.
 - **Ease of implementation** — `Trivial` / `Moderate` / `Involved`, judged from the diff and surrounding code.
+- **Draft response** — a brief reply (one or two sentences) the human can paste into the thread, in their voice, grounded in the code (check the diff before answering a question). For a deferral, name the follow-up. When the right answer is a code change, start with `**Code change:**` and say what changes, then the reply to post once it lands. This is a draft only; never post it.
 
 One row per thread, never merged across threads, so each row maps to one GitHub thread. Order rows the way GitHub's Conversation tab does: by the thread root comment's `created_at`, oldest first, most recent last. Use the same order for the resolved list.
 
 ### 3. Output
 
-Render as a Markdown table:
+The table is an HTML page opened in terminal-browser in a Rex split beside this session. It is not printed in chat.
 
-| File | Commenter | Comment | Address now or not | Justification | Ease of implementation |
-|---|---|---|---|---|---|
+1. **Write the page** to `~/.claude/pr-tables/<owner>-<repo>/<num>.html`, filling the placeholders in [`template.html`](template.html). Overwrite it on a rerun.
+   - One `<tr>` per row, cells in the header's order. `#` numbers the rows from 1. **Status** starts as `todo`.
+   - **File** links to the root comment's `html_url`: `<a href="…"><code>File.swift:42</code></a>`.
+   - **Now?** is `<span class="pill now">Now</span>` or `<span class="pill later">Later</span>`. **Draft response** gets `class="draft"`, and a code change opens with `<b>Code change:</b>`.
+   - HTML-escape every comment and reply. Keep the comment's line breaks as `<br>`, and turn its backticks into `<code>`.
+   - `{{DROPPED_NOTE}}` says how many chatter comments were skipped and why, or is empty. Each resolved thread is an `<li>` with `file:line · login · disposition`.
+   - When a row needs more than its cell holds, put it in `{{NOTES}}` as `<h2>Notes</h2><ol class="notes">…</ol>` and point to it from the cell as `(note 1)`. Otherwise leave `{{NOTES}}` empty.
+2. **Open it** in a split to the right:
+
+   ```bash
+   terminal-browser open ~/.claude/pr-tables/<owner>-<repo>/<num>.html --split right
+   ```
+
+   To reopen a table, run the same command. The user can also press **⇧⌘T** in Rex to pick one.
+3. **Reply in chat** with the page's path and one line of counts (rows, Now vs Later, resolved).
+
+When you address a row later in the session, update that row's **Status** cell in the file to `<span class="pill done-pill">done abc1234</span>` and add `class="done"` to its `<tr>`. A row the user decides to skip becomes `skipped`.
 
 Do **not** post anything to the PR, reply to comments, or push changes — the table is for the human to act on. If the user then asks you to address a row, that's a separate request.
 
