@@ -4,21 +4,40 @@
 <meta charset="utf-8">
 <title>PR #{{NUM}} comment triage</title>
 <style>
-  :root { color-scheme: light dark; --bg:#fff; --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --row:#f6f8fa; --link:#0969da; --now:#cf222e; --later:#6e7781; --done:#1a7f37; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --fg:#e6edf3; --muted:#8d96a0; --line:#30363d; --row:#161b22; --link:#4493f8; --now:#ff7b72; --later:#8d96a0; --done:#3fb950; } }
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --row:#f6f8fa; --link:#0969da; --now:#cf222e; --later:#6e7781; --done:#1a7f37; --trivial:#1a7f37; --moderate:#9a6700; --involved:#8250df; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --fg:#e6edf3; --muted:#8d96a0; --line:#30363d; --row:#161b22; --link:#4493f8; --now:#ff7b72; --later:#8d96a0; --done:#3fb950; --trivial:#3fb950; --moderate:#d29922; --involved:#a371f7; } }
   body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--fg); margin: 24px; }
   h1 { font-size: 18px; margin: 0 0 4px; }
   .meta { color: var(--muted); margin-bottom: 18px; }
   a { color: var(--link); text-decoration: none; }
-  table { border-collapse: collapse; width: 100%; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  col.num { width: 6em; } col.comment { width: 44%; } col.call { width: 6.5em; } col.why { width: 22%; }
   th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
   th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-  tr.done td { opacity: .55; }
+  tr.done td { opacity: .6; }
   tr:hover td { background: var(--row); }
-  code { font: 12px ui-monospace, SFMono-Regular, monospace; overflow-wrap: anywhere; }
+  tr:hover td code, tr:hover td pre { background: var(--bg); }
+  code { font: 12px ui-monospace, SFMono-Regular, monospace; overflow-wrap: break-word; background: var(--row); border-radius: 4px; padding: 1px 4px; }
+  pre { background: var(--row); border-radius: 6px; padding: 8px 10px; overflow-x: auto; }
+  pre code { padding: 0; background: none; }
+  .md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+  .md p, .md ol, .md ul, .md pre, .md blockquote { margin: 0 0 8px; }
+  .md ol, .md ul { padding-left: 20px; }
+  .md blockquote { border-left: 3px solid var(--line); padding-left: 10px; color: var(--muted); }
+  .md img { max-width: 100%; }
   .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
   .now { color: var(--now); } .later { color: var(--later); } .done-pill { color: var(--done); }
   .draft { color: var(--muted); }
+  .reply { position: relative; margin-top: 6px; padding: 6px 10px; padding-right: 54px; border-left: 3px solid var(--line); background: var(--row); border-radius: 0 6px 6px 0; color: var(--fg); }
+  .reply:first-child { margin-top: 0; }
+  .copy { position: absolute; top: 5px; right: 6px; font: 600 11px -apple-system, sans-serif; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; }
+  .copy:hover { color: var(--fg); } .copy.copied { color: var(--done); border-color: var(--done); }
+  .status { margin-top: 4px; font: 600 11px ui-monospace, SFMono-Regular, monospace; color: var(--muted); }
+  .status.done { color: var(--done); }
+  .thread { margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+  .thread code { background: none; padding: 0; }
+  .ease { display: inline-block; margin-top: 6px; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+  .ease.trivial { --c: var(--trivial); } .ease.moderate { --c: var(--moderate); } .ease.involved { --c: var(--involved); }
   .notes, .resolved { color: var(--muted); }
   h2 { font-size: 14px; margin-top: 24px; }
 </style>
@@ -27,7 +46,8 @@
 <h1><a href="{{PR_URL}}">PR #{{NUM}}</a> · {{TITLE}}</h1>
 <div class="meta">Generated {{TIMESTAMP}} · {{OPEN_COUNT}} open threads · {{RESOLVED_COUNT}} resolved · {{DROPPED_NOTE}}</div>
 <table>
-  <thead><tr><th>#</th><th>Status</th><th>File</th><th>Commenter</th><th>Comment</th><th>Now?</th><th>Why</th><th>Ease</th><th>Draft response</th></tr></thead>
+  <colgroup><col class="num"><col class="comment"><col class="call"><col class="why"><col></colgroup>
+  <thead><tr><th>#</th><th>Comment</th><th>Call</th><th>Why</th><th>Draft response</th></tr></thead>
   <tbody>
 {{ROWS}}
   </tbody>
@@ -37,5 +57,32 @@
 <ul class="resolved">
 {{RESOLVED}}
 </ul>
+<script>
+function toMarkdown(el) {
+  const clone = el.cloneNode(true);
+  clone.querySelector('.copy')?.remove();
+  clone.querySelectorAll('code').forEach(c => c.replaceWith('`' + c.textContent + '`'));
+  clone.querySelectorAll('b, strong').forEach(b => b.replaceWith('**' + b.textContent + '**'));
+  clone.querySelectorAll('i, em').forEach(i => i.replaceWith('_' + i.textContent + '_'));
+  clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+  return clone.textContent.trim();
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return; } catch {}
+  const area = document.createElement('textarea');
+  area.value = text; document.body.append(area); area.select();
+  document.execCommand('copy'); area.remove();
+}
+document.querySelectorAll('.reply').forEach(reply => {
+  const button = document.createElement('button');
+  button.className = 'copy'; button.textContent = 'Copy';
+  button.addEventListener('click', async () => {
+    await copyText(toMarkdown(reply));
+    button.textContent = 'Copied'; button.classList.add('copied');
+    setTimeout(() => { button.textContent = 'Copy'; button.classList.remove('copied'); }, 1200);
+  });
+  reply.append(button);
+});
+</script>
 </body>
 </html>

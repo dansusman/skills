@@ -31,7 +31,8 @@ gh pr diff <num> --repo "$REPO"
 # Inline review comments (line-level) — the ONLY comment source for the table.
 # Do not fetch or triage top-level review bodies or issue-style conversation
 # comments; the table covers inline threads exclusively.
-gh api "repos/$REPO/pulls/<num>/comments" --paginate
+# The full+json media type adds body_html: GitHub's own rendering of the markdown.
+gh api -H "Accept: application/vnd.github.full+json" "repos/$REPO/pulls/<num>/comments" --paginate
 # Thread RESOLUTION state — the REST /comments endpoint does NOT expose whether a
 # thread is resolved/outdated. Always pull this too and key the table off it.
 # owner/name come from $REPO (split on the slash).
@@ -69,7 +70,7 @@ For each comment, fill the columns:
 - **Address now or not** — `Now` or `Later` (use `Later` for follow-up tickets, nits the author can defer, or out-of-scope ideas).
 - **Justification** — one clause on *why* that call: blocks correctness/ship → Now; cosmetic, speculative, or separate concern → Later.
 - **Ease of implementation** — `Trivial` / `Moderate` / `Involved`, judged from the diff and surrounding code.
-- **Draft response** — a brief reply (one or two sentences) the human can paste into the thread, in their voice, grounded in the code (check the diff before answering a question). For a deferral, name the follow-up. When the right answer is a code change, start with `**Code change:**` and say what changes, then the reply to post once it lands. This is a draft only; never post it.
+- **Draft response** — a brief reply (one or two sentences) the human can paste into the thread, in their voice, grounded in the code (check the diff before answering a question). For a deferral, name the follow-up. When the right answer is a code change, say what changes, then the reply to post once it lands (layout in step 3). This is a draft only; never post it.
 
 One row per thread, never merged across threads, so each row maps to one GitHub thread. Order rows the way GitHub's Conversation tab does: by the thread root comment's `created_at`, oldest first, most recent last. Use the same order for the resolved list.
 
@@ -78,10 +79,23 @@ One row per thread, never merged across threads, so each row maps to one GitHub 
 The table is an HTML page opened in terminal-browser in a Rex split beside this session. It is not printed in chat.
 
 1. **Write the page** to `~/.claude/pr-tables/<owner>-<repo>/<num>.html`, filling the placeholders in [`template.html`](template.html). Overwrite it on a rerun.
-   - One `<tr>` per row, cells in the header's order. `#` numbers the rows from 1. **Status** starts as `todo`.
-   - **File** links to the root comment's `html_url`: `<a href="…"><code>File.swift:42</code></a>`.
-   - **Now?** is `<span class="pill now">Now</span>` or `<span class="pill later">Later</span>`. **Draft response** gets `class="draft"`, and a code change opens with `<b>Code change:</b>`.
-   - HTML-escape every comment and reply. Keep the comment's line breaks as `<br>`, and turn its backticks into `<code>`.
+   - One `<tr>` per row with five cells, matching the header: `#`, Comment, Call, Why, Draft response. Fill them like this:
+
+     ```html
+     <tr>
+     <td class="num">1</td>
+     <td><div class="thread"><a href="{html_url}"><code>File.swift:42</code></a> · login</div><div class="md">{body_html}</div></td>
+     <td><span class="pill now">Now</span><div class="ease trivial">Trivial</div></td>
+     <td>…why…</td>
+     <td class="draft"><b>Code change:</b> …what changes…<div class="reply">…reply to post…</div></td>
+     </tr>
+     ```
+
+   - `#` numbers rows from 1. An open row has no status line.
+   - The `.thread` line holds the File link (to the root comment's `html_url`) and the Commenter. Below it, the Comment is each comment's `body_html` verbatim inside `<div class="md">…</div>`, so bold, code, lists and links render as they do on GitHub. Never hand-convert the raw `body` markdown. For a multi-reviewer thread, give each comment its own `<b>login:</b>` and `.md` div.
+   - **Call** is `<span class="pill now">Now</span>` or `<span class="pill later">Later</span>`, then the ease as `<div class="ease trivial">Trivial</div>`, `<div class="ease moderate">Moderate</div>` or `<div class="ease involved">Involved</div>`.
+   - **Draft response**: the text to paste into the thread goes in `<div class="reply">`, which gets a Copy button that copies it as markdown. A code-change draft opens with `<b>Code change:</b>` and what changes, then the `.reply` to post once it lands. A reply-only draft is just the `.reply`. Write the reply text without surrounding quotes.
+   - Everything you write yourself (Why, Draft response, notes) is HTML, not markdown: `<code>`, `<b>`, `<br>`. HTML-escape any code you quote.
    - `{{DROPPED_NOTE}}` says how many chatter comments were skipped and why, or is empty. Each resolved thread is an `<li>` with `file:line · login · disposition`.
    - When a row needs more than its cell holds, put it in `{{NOTES}}` as `<h2>Notes</h2><ol class="notes">…</ol>` and point to it from the cell as `(note 1)`. Otherwise leave `{{NOTES}}` empty.
 2. **Open it** in a split to the right:
@@ -93,7 +107,7 @@ The table is an HTML page opened in terminal-browser in a Rex split beside this 
    To reopen a table, run the same command. The user can also press **⇧⌘T** in Rex to pick one or generate a new one.
 3. **Reply in chat** with the page's path and one line of counts (rows, Now vs Later, resolved).
 
-When you address a row later in the session, update that row's **Status** cell in the file to `<span class="pill done-pill">done abc1234</span>` and add `class="done"` to its `<tr>`. A row the user decides to skip becomes `skipped`.
+When you address a row later in the session, add `class="done"` to its `<tr>` and append `<div class="status done">✓ abc1234</div>` to its `#` cell (the commit's short SHA, or `✓ local` while uncommitted). A row the user decides to skip gets `<div class="status">skipped</div>` instead.
 
 Do **not** post anything to the PR, reply to comments, or push changes — the table is for the human to act on. If the user then asks you to address a row, that's a separate request.
 
